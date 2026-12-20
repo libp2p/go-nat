@@ -5,12 +5,14 @@ import (
 	"log"
 	"net/http"
 	"time"
+	"context"
 
 	"github.com/libp2p/go-nat"
 )
 
 func main() {
-	nat, err := nat.DiscoverGateway()
+	ctx := context.Background()
+	nat, err := nat.DiscoverGateway(ctx)
 	if err != nil {
 		log.Fatalf("error: %s", err)
 	}
@@ -34,7 +36,7 @@ func main() {
 	}
 	log.Printf("external address: %s", eaddr)
 
-	eport, err := nat.AddPortMapping("tcp", 3080, "http", 60)
+	eport, err := nat.AddPortMapping(ctx, "tcp", 3080, "http", 60)
 	if err != nil {
 		log.Fatalf("error: %s", err)
 	}
@@ -45,14 +47,14 @@ func main() {
 		for {
 			time.Sleep(30 * time.Second)
 
-			_, err = nat.AddPortMapping("tcp", 3080, "http", 60)
+			_, err = nat.AddPortMapping(ctx, "tcp", 3080, "http", 60)
 			if err != nil {
 				log.Fatalf("error: %s", err)
 			}
 		}
 	}()
 
-	defer nat.DeletePortMapping("tcp", 3080)
+	defer nat.DeletePortMapping(ctx, "tcp", 3080)
 
 	http.ListenAndServe(":3080", http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		rw.Header().Set("Content-Type", "text/plain")
